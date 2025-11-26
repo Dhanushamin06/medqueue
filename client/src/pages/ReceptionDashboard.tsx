@@ -6,52 +6,59 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import QueueCard, { type QueuePatient } from "@/components/QueueCard";
-import { ArrowLeft, Users, Clock, CheckCircle } from "lucide-react";
-
-//todo: remove mock functionality
-const mockPatients: QueuePatient[] = [
-  { id: "1", queueNumber: 42, name: "Sarah Johnson", department: "Cardiology", status: "waiting", waitTime: 15, phone: "+1 555-0123" },
-  { id: "2", queueNumber: 43, name: "Michael Chen", department: "Orthopedics", status: "in-consultation", waitTime: 45, phone: "+1 555-0124" },
-  { id: "3", queueNumber: 44, name: "Emily Davis", department: "Cardiology", status: "waiting", waitTime: 5, phone: "+1 555-0125" },
-  { id: "4", queueNumber: 45, name: "James Wilson", department: "Neurology", status: "away", waitTime: 30, phone: "+1 555-0126" },
-];
+import QueueCard from "@/components/QueueCard";
+import { ArrowLeft, Users, Clock, CheckCircle, Loader2 } from "lucide-react";
+import { useWebSocket } from "@/hooks/use-websocket";
+import { registerPatient } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { departments, type Department } from "@shared/schema";
 
 export default function ReceptionDashboard() {
-  const [patients, setPatients] = useState<QueuePatient[]>(mockPatients);
+  const { patients, stats, isConnected } = useWebSocket();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
-    department: ""
+    department: "" as Department | ""
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newPatient: QueuePatient = {
-      id: String(patients.length + 1),
-      queueNumber: Math.max(...patients.map(p => p.queueNumber), 0) + 1,
-      name: formData.name,
-      department: formData.department,
-      status: "waiting",
-      waitTime: 0,
-      phone: formData.phone
-    };
-    setPatients([...patients, newPatient]);
-    setFormData({ name: "", phone: "", department: "" });
-    console.log("Patient registered:", newPatient);
+    if (!formData.department) {
+      toast({ title: "Error", description: "Please select a department", variant: "destructive" });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const patient = await registerPatient({
+        name: formData.name,
+        phone: formData.phone,
+        department: formData.department as Department
+      });
+      toast({ 
+        title: "Patient Registered", 
+        description: `Queue #${patient.queueNumber} assigned to ${patient.name}` 
+      });
+      setFormData({ name: "", phone: "", department: "" });
+    } catch (error) {
+      toast({ 
+        title: "Registration Failed", 
+        description: error instanceof Error ? error.message : "Could not register patient",
+        variant: "destructive" 
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const stats = {
-    total: patients.length,
-    waiting: patients.filter(p => p.status === "waiting").length,
-    completed: patients.filter(p => p.status === "completed").length,
-    avgWait: Math.round(patients.reduce((sum, p) => sum + p.waitTime, 0) / patients.length) || 0
-  };
+  const activePatients = patients.filter(p => p.status !== "completed");
 
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
             <Link href="/">
               <Button variant="ghost" size="icon" data-testid="button-back">
@@ -63,12 +70,10 @@ export default function ReceptionDashboard() {
               <p className="text-sm text-muted-foreground">Register and manage patient queue</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="outline" className="text-sm">
-              <div className="w-2 h-2 bg-green-500 rounded-full mr-2" />
-              Connected
-            </Badge>
-          </div>
+          <Badge variant="outline" className="text-sm">
+            <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? "bg-green-500" : "bg-red-500"}`} />
+            {isConnected ? "Connected" : "Disconnected"}
+          </Badge>
         </div>
       </header>
 
@@ -89,6 +94,7 @@ export default function ReceptionDashboard() {
                       value={formData.name}
                       onChange={e => setFormData({ ...formData, name: e.target.value })}
                       required
+                      disabled={isSubmitting}
                       data-testid="input-patient-name"
                     />
                   </div>
@@ -101,6 +107,7 @@ export default function ReceptionDashboard() {
                       value={formData.phone}
                       onChange={e => setFormData({ ...formData, phone: e.target.value })}
                       required
+                      disabled={isSubmitting}
                       data-testid="input-phone"
                     />
                   </div>
@@ -108,23 +115,34 @@ export default function ReceptionDashboard() {
                     <Label htmlFor="department">Department</Label>
                     <Select
                       value={formData.department}
-                      onValueChange={dept => setFormData({ ...formData, department: dept })}
-                      required
+                      onValueChange={dept => setFormData({ ...formData, department: dept as Department })}
+                      disabled={isSubmitting}
                     >
                       <SelectTrigger id="department" data-testid="select-department">
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Cardiology">Cardiology</SelectItem>
-                        <SelectItem value="Orthopedics">Orthopedics</SelectItem>
-                        <SelectItem value="Neurology">Neurology</SelectItem>
-                        <SelectItem value="Pediatrics">Pediatrics</SelectItem>
-                        <SelectItem value="General Medicine">General Medicine</SelectItem>
+                        {departments.map(dept => (
+                          <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button type="submit" className="w-full" size="lg" data-testid="button-register">
-                    Register Patient
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    size="lg" 
+                    disabled={isSubmitting}
+                    data-testid="button-register"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Registering...
+                      </>
+                    ) : (
+                      "Register Patient"
+                    )}
                   </Button>
                 </form>
               </CardContent>
@@ -177,7 +195,7 @@ export default function ReceptionDashboard() {
                       <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold" data-testid="text-avg-wait">{stats.avgWait}m</p>
+                      <p className="text-2xl font-bold" data-testid="text-avg-wait">{stats.avgWaitTime}m</p>
                       <p className="text-xs text-muted-foreground">Avg Wait</p>
                     </div>
                   </div>
@@ -189,18 +207,18 @@ export default function ReceptionDashboard() {
           <div className="lg:col-span-8">
             <Card>
               <CardHeader>
-                <CardTitle>Current Queue</CardTitle>
+                <CardTitle>Current Queue ({activePatients.length})</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {patients.map(patient => (
+                {activePatients.map(patient => (
                   <QueueCard
                     key={patient.id}
                     patient={patient}
                   />
                 ))}
-                {patients.length === 0 && (
+                {activePatients.length === 0 && (
                   <div className="text-center py-12 text-muted-foreground">
-                    No patients in queue
+                    No patients in queue. Register a patient to get started.
                   </div>
                 )}
               </CardContent>

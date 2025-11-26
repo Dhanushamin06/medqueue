@@ -134,11 +134,13 @@ export class MemStorage implements IStorage {
   }
 
   async clearCompletedPatients(): Promise<void> {
-    for (const [id, patient] of this.patients.entries()) {
+    const toDelete: string[] = [];
+    this.patients.forEach((patient, id) => {
       if (patient.status === "completed") {
-        this.patients.delete(id);
+        toDelete.push(id);
       }
-    }
+    });
+    toDelete.forEach(id => this.patients.delete(id));
   }
 }
 

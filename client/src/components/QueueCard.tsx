@@ -1,21 +1,12 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import StatusBadge, { type PatientStatus } from "./StatusBadge";
+import StatusBadge from "./StatusBadge";
 import { Clock, Phone } from "lucide-react";
-
-export interface QueuePatient {
-  id: string;
-  queueNumber: number;
-  name: string;
-  department: string;
-  status: PatientStatus;
-  waitTime: number;
-  phone?: string;
-}
+import type { Patient } from "@shared/schema";
 
 interface QueueCardProps {
-  patient: QueuePatient;
+  patient: Patient;
   showActions?: boolean;
   onCallNext?: () => void;
   onMarkComplete?: () => void;
@@ -58,7 +49,7 @@ export default function QueueCard({
         <StatusBadge status={patient.status} />
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-between gap-6">
+        <div className="flex items-center justify-between gap-6 flex-wrap">
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4" />
@@ -72,7 +63,7 @@ export default function QueueCard({
             )}
           </div>
           {showActions && patient.status === "waiting" && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <Button 
                 size="sm" 
                 onClick={onCallNext}
