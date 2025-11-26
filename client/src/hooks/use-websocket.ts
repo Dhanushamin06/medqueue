@@ -42,6 +42,7 @@ export function useWebSocket(): UseWebSocketResult {
         clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
       }
+      ws.send(JSON.stringify({ type: "SYNC_REQUEST" }));
     };
 
     ws.onmessage = (event) => {
@@ -54,19 +55,11 @@ export function useWebSocket(): UseWebSocketResult {
             setStats(message.stats);
             break;
           case "PATIENT_REGISTERED":
-            setPatients((prev) => [...prev, message.patient].sort((a, b) => a.queueNumber - b.queueNumber));
+          case "PATIENT_STATUS_CHANGED":
+          case "PATIENT_COMPLETED":
             break;
           case "PATIENT_CALLED":
             setLastCalledPatient(message.patient);
-            setPatients((prev) =>
-              prev.map((p) => (p.id === message.patient.id ? message.patient : p))
-            );
-            break;
-          case "PATIENT_STATUS_CHANGED":
-          case "PATIENT_COMPLETED":
-            setPatients((prev) =>
-              prev.map((p) => (p.id === message.patient.id ? message.patient : p))
-            );
             break;
           case "PONG":
             break;
