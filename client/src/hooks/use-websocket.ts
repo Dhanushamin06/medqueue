@@ -30,7 +30,9 @@ export function useWebSocket(): UseWebSocketResult {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = window.location.host || `${window.location.hostname}:${window.location.port || (window.location.protocol === "https:" ? "443" : "80")}`;
+    const hostname = window.location.hostname;
+    const port = window.location.port ? `:${window.location.port}` : '';
+    const host = `${hostname}${port}`;
     const wsUrl = `${protocol}//${host}/ws`;
     
     console.log("Connecting to WebSocket:", wsUrl);
