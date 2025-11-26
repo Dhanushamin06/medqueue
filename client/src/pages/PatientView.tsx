@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import PatientStatusCard from "@/components/PatientStatusCard";
 import CallNotificationModal from "@/components/CallNotificationModal";
-import { ArrowLeft, Coffee, Search, Loader2 } from "lucide-react";
+import { ArrowLeft, Coffee, Search, Loader2, Home } from "lucide-react";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { updatePatientStatus, getPatientByQueue } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -121,7 +121,7 @@ export default function PatientView() {
   if (!myPatient) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <header className="border-b bg-card">
+        <header className="border-b bg-card shadow-sm">
           <div className="px-6 py-4">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-4">
@@ -131,53 +131,57 @@ export default function PatientView() {
                   </Button>
                 </Link>
                 <div>
-                  <h1 className="text-xl font-bold">Patient View</h1>
-                  <p className="text-sm text-muted-foreground">Enter your queue number</p>
+                  <h1 className="text-3xl font-bold">Patient Portal</h1>
+                  <p className="text-sm text-muted-foreground">Check your queue status</p>
                 </div>
               </div>
-              <Badge variant="outline" className="text-sm">
+              <Badge variant="outline" className="text-sm px-3 py-1">
                 <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? "bg-green-500" : "bg-red-500"}`} />
-                {isConnected ? "Connected" : "Disconnected"}
+                {isConnected ? "Connected" : "Offline"}
               </Badge>
             </div>
           </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-6">
-          <Card className="w-full max-w-md">
-            <CardHeader className="text-center">
+          <Card className="w-full max-w-md shadow-lg">
+            <CardHeader className="text-center bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20">
+              <div className="mx-auto bg-blue-500/10 rounded-full p-4 w-fit mb-4">
+                <Search className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+              </div>
               <CardTitle className="text-2xl">Find Your Queue</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-8">
               <form onSubmit={handleSearch} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="queueNumber">Queue Number</Label>
+                  <Label htmlFor="queueNumber" className="font-medium">Your Queue Number</Label>
                   <Input
                     id="queueNumber"
                     type="number"
-                    placeholder="Enter your queue number"
+                    placeholder="42"
                     value={queueNumber}
                     onChange={e => setQueueNumber(e.target.value)}
-                    className="text-center text-2xl h-16"
+                    className="text-center text-3xl h-16 font-bold"
                     required
                     data-testid="input-queue-number"
                   />
+                  <p className="text-xs text-muted-foreground text-center">Enter the number you received from reception</p>
                 </div>
                 <Button 
                   type="submit" 
-                  className="w-full" 
+                  className="w-full h-12 text-base font-semibold gap-2" 
                   size="lg"
                   disabled={isSearching}
                   data-testid="button-find-queue"
                 >
                   {isSearching ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <Loader2 className="w-5 h-5 animate-spin" />
                       Searching...
                     </>
                   ) : (
                     <>
-                      <Search className="w-4 h-4 mr-2" />
+                      <Search className="w-5 h-5" />
                       Find My Queue
                     </>
                   )}
@@ -192,7 +196,7 @@ export default function PatientView() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b bg-card">
+      <header className="border-b bg-card shadow-sm">
         <div className="px-6 py-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4">
@@ -205,13 +209,13 @@ export default function PatientView() {
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="text-xl font-bold">Queue #{myPatient.queueNumber}</h1>
+                <h1 className="text-3xl font-bold">Queue #{myPatient.queueNumber}</h1>
                 <p className="text-sm text-muted-foreground">{myPatient.name}</p>
               </div>
             </div>
-            <Badge variant="outline" className="text-sm">
+            <Badge variant="outline" className="text-sm px-3 py-1">
               <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? "bg-green-500" : "bg-red-500"}`} />
-              {isConnected ? "Connected" : "Disconnected"}
+              {isConnected ? "Live" : "Offline"}
             </Badge>
           </div>
         </div>
@@ -228,37 +232,49 @@ export default function PatientView() {
           />
 
           {(myPatient.status === "waiting" || myPatient.status === "away") && (
-            <div className="flex items-center justify-between p-4 bg-card rounded-md border">
-              <div className="flex items-center gap-3">
-                <Coffee className="w-5 h-5 text-muted-foreground" />
-                <div>
-                  <Label htmlFor="away-mode" className="cursor-pointer">
-                    Away Mode
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Canteen, washroom, pharmacy
-                  </p>
+            <Card className="shadow-md">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-amber-500/10 rounded-lg p-3">
+                      <Coffee className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <div>
+                      <Label htmlFor="away-mode" className="cursor-pointer font-medium">
+                        Temporary Break
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Washroom, food, pharmacy
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    id="away-mode"
+                    checked={myPatient.status === "away"}
+                    onCheckedChange={handleAwayToggle}
+                    disabled={isUpdating}
+                    data-testid="switch-away-mode"
+                  />
                 </div>
-              </div>
-              <Switch
-                id="away-mode"
-                checked={myPatient.status === "away"}
-                onCheckedChange={handleAwayToggle}
-                disabled={isUpdating}
-                data-testid="switch-away-mode"
-              />
-            </div>
+              </CardContent>
+            </Card>
           )}
 
           {myPatient.status === "called" && myPatient.roomNumber && (
-            <Card className="border-green-500 bg-green-50 dark:bg-green-950">
-              <CardContent className="pt-6 text-center">
-                <p className="text-lg font-medium text-green-700 dark:text-green-300">
-                  Please proceed to <strong>Room {myPatient.roomNumber}</strong>
-                </p>
+            <Card className="shadow-lg border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20">
+              <CardContent className="pt-6 text-center space-y-4">
+                <div className="bg-green-500/20 rounded-full p-6 w-fit mx-auto animate-pulse">
+                  <Home className="w-8 h-8 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <p className="text-lg font-medium text-foreground">You're Called!</p>
+                  <p className="text-3xl font-bold text-green-600 dark:text-green-400 mt-2">
+                    Room {myPatient.roomNumber}
+                  </p>
+                </div>
                 {myPatient.doctorName && (
-                  <p className="text-sm text-green-600 dark:text-green-400 mt-1">
-                    {myPatient.doctorName} is waiting for you
+                  <p className="text-sm text-green-600 dark:text-green-400 font-medium">
+                    {myPatient.doctorName} is ready
                   </p>
                 )}
               </CardContent>
@@ -266,7 +282,7 @@ export default function PatientView() {
           )}
 
           <div className="text-center text-sm text-muted-foreground">
-            <p>You'll be notified when it's your turn</p>
+            <p>You'll receive an alert when it's your turn</p>
           </div>
         </div>
       </main>
@@ -274,8 +290,8 @@ export default function PatientView() {
       <CallNotificationModal
         isOpen={showNotification}
         queueNumber={myPatient.queueNumber}
-        doctorName={myPatient.doctorName?.replace("Dr. ", "") || "Unknown"}
-        roomNumber={myPatient.roomNumber || "Unknown"}
+        doctorName={myPatient.doctorName?.replace("Dr. ", "") || "Doctor"}
+        roomNumber={myPatient.roomNumber || "TBA"}
         onDismiss={handleDismissNotification}
       />
     </div>
