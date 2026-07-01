@@ -4,3 +4,8 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Internal / platform-specific files (not needed to run the project)
+dev.cmd
+design_guidelines.md
+replit.md
